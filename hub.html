@@ -4,7 +4,8 @@
 <title>IR Remote Hub</title>
 <meta charset="UTF-8">
 <style>
-button { font-size: 36px; padding: 20px; }
+button, label { font-size: 36px; padding: 20px; }
+input { font-size: 36px; width: 70%; }
 .container { display: flex; gap: 20px; }
 .remote { margin: 20px; width: 65%; padding: 50px; user-select: none; }
 </style>
@@ -20,12 +21,14 @@ socket.addEventListener('open', (event) => {
 	document.getElementById('learn').disabled = false;
 	document.getElementById('connect').disabled = false;
 	document.getElementById('remote').disabled = false;
+	document.getElementById('join').disabled = false;
 	document.getElementById('connect').innerText = "DISCONNECT";
 });
 socket.addEventListener('close', (event) => {
 	document.getElementById('learn').disabled = true;
 	document.getElementById('connect').disabled = false;
 	document.getElementById('remote').disabled = true;
+	document.getElementById('join').disabled = true;
 	document.getElementById('connect').innerText = "RECONNECT";
 });
 socket.addEventListener('error', (event) => { alert('error'); });
@@ -46,6 +49,7 @@ socket.addEventListener('message', (event) => {
 		document.getElementById('message').innerText = decode_array(array);
 		document.getElementById('learn').disabled = false;
 		document.getElementById('remote').disabled = false;
+		document.getElementById('join').disabled = false;
 	}
 });
 function keyDown(c) {
@@ -71,6 +75,11 @@ function connect() {
 		window.location.href = `${string}html?ip=${ip}`;
 	} else socket.close(1000, "Client closing connection");
 }
+function join() {
+	const ssid = document.getElementById("ssid").value.trim();
+	const password = document.getElementById("password").value.trim();
+	if (ssid) socket.send(`AT+CWJAP="${ssid}","${password}"\r\n`);
+}
 </script>
 </head>
 <body class="container">
@@ -92,6 +101,11 @@ function connect() {
   <button class="remote" onpointerdown="keyDown(12)" ontouchend="keyUp()">POWER</button>
   <button class="remote" onpointerdown="keyDown(63)" ontouchend="keyUp()">SOURCE</button>
  </fieldset>
+<label for="ssid">SSID:</label>
+<input type="text" id="ssid" placeholder="Enter SSID">
+<label for="password">PASSWORD:</label>
+<input type="text" id="password" placeholder="Enter PASSWORD">
+<button id="join" disabled onclick="join()">Join Wi-Fi</button>
 </div>
 </body>
 </html>
