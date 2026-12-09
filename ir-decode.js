@@ -3,7 +3,7 @@ function decode_ir(byteArray) {
 	let data = [];
 	while (byteArray[i]) {
 		let d = byteArray[i++];
-		if (d > 127) d += (byteArray[i++] - 1) * 127;
+		if (d > 127) d += (byteArray[i++] - 1) * 128;
 		data.push(d);
 	}
 	for (i = 0; i < data.length; i++)	// adjustment for RC filter
