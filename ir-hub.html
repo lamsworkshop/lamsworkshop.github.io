@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IR Remote Control Hub</title>
+<style>
+body { max-width: 1000px; margin: 0 auto; padding: 0 20px; }
+li { padding: 5px; }
+.slideshow-container { position: relative; margin: auto; }
+.text {
+  color: #f2f2f2; font-size: 15px; padding: 8px 12px;
+  position: absolute; bottom: 8px; width: 100%; text-align: center;
+}
+.numbertext {
+  color: #f2f2f2; font-size: 12px; padding: 8px 12px; position: absolute; top 0;
+}
+.mySlides { display: none; }
+.prev, .next {
+  cursor: pointer; position: absolute; top: 50%; width: auto;
+  margin-top: -22px; padding: 16px; color: white; font-weight: bold;
+  font-size: 18px; transition: 0.6s ease; border-radius: 0 3px 3px 0;
+  user-select: none;
+}
+.next { right: 0; border-radius: 3px 0 0 3px; }
+.prev:hover, .next:hover { background-color: rgba(0,0,0,0.8); }
+.dot {
+  cursor: pointer; height: 15px; width: 15px; margin: 0 2px;
+  background-color: #bbb; border-radius: 50%; display: inline-block;
+  transition: background-color 0.6s ease;
+}
+.active, .dot:hover { background-color: #717171; }
+.fade { animation-name: fade; animation-duration: 1.5s; }
+@keyframes fade { from {opacity: .4} to {opacity: 1} }
+</style>
+</head>
+<body>
+<h1 style="text-align: center;">IR Remote Control Hub</h1>
+<div class="slideshow-container">
+<div class="mySlides fade">
+  <div class="numbertext">1 / 3</div>
+  <img src="https://img.tindie.com/images/resize/3RXgCJw30RgTkOe3hySfk1J1_Ss=/p/fit-in/1370x912/filters:fill(fff)/i/473793/products/2026-12-07T08:09:10.463Z-20261207_155928.png?1796602242" style="width:100%">
+  <div class="text">Top</div>
+</div>
+<div class="mySlides fade">
+  <div class="numbertext">2 / 3</div>
+  <img src="https://img.tindie.com/images/resize/qknd6rRu_pPjaQZcCqq7FKjSYZ0=/p/fit-in/1370x912/filters:fill(fff)/i/473793/products/2026-12-07T08:09:10.463Z-20261207_155951.png?1796602242" style="width:100%">
+  <div class="text">Bottom</div>
+</div>
+<div class="mySlides fade">
+  <div class="numbertext">3 / 3</div>
+  <img src="https://img.tindie.com/images/resize/FPVk27lYjUE0FJouKznkUhxGoJI=/p/fit-in/1370x912/filters:fill(fff)/i/473793/products/2026-12-07T08:09:10.463Z-20261207_160116.png?1796602242" style="width:100%">
+  <div class="text">PCBA</div>
+</div>
+<a class="prev" onclick="plusSlides(-1)">&#10094;</a>
+<a class="next" onclick="plusSlides(1)">&#10095;</a>
+</div>
+<br>
+<div style="text-align:center">
+  <span class="dot" onclick="currentSlide(1)"></span>
+  <span class="dot" onclick="currentSlide(2)"></span>
+  <span class="dot" onclick="currentSlide(3)"></span>
+</div>
+<p>
+It is not an infrared remote control by itself. It is a websocket server waiting for a client to send it binary data frames. Then it converts them to IR signals to control appliances. It can also capture IR signal from remotes and send the raw data to a client.
+</p>
+<p>
+The hub is housed inside a night light and shares power with it. The night light is still a night light as its functionality is preserved.
+</p>
+<h2>A Client Example</h2>
+<img src="images/client_1.png" style="border: 5px solid #333333; width: 30%;">
+<img src="images/client_2.png" style="border: 5px solid #333333; width: 30%;">
+<img src="images/client_3.png" style="border: 5px solid #333333; width: 30%;">
+<p>
+A client example is included in the repository. It shall be hosted in a http server such as infinityfree.com. Secure https server won't work. It's better to keep it in a private network.
+</p>
+<h2>Features</h2>
+<img src="images/features.png" style="width: 100%;">
+<ul>
+<li> Infrared leds: emit IR control signals </li>
+<li> Infrared phototransistor: captures IR contro signals </li>
+<li> Rechargeable and powered through USB-C connector </li>
+<li> Programmable through UPDI connector </li>
+<li> Wi-Fi indicator: turn on when IP is assigned </li>
+<li> Capture prompt (LED): turn on at capture mode </li>
+<li> ON/OFF switch: cut off power when not in use </li>
+<li> Tactile button: press to join default (SSID/PASSWORD) </li>
+<li> Data Frame Size are limited at 120 bytes </li>
+</ul>
+<h2>Configure ESP01 to join Wi-Fi AP</h2>
+<img src="images/esp01.png" style="width: 100%;">
+<p>
+Save the IP address. It is required in creating websocket connection.
+</p>
+<h2>Binary Data Frame</h2>
+<p>
+Binary data frames are Uint8Array in Javascript. Websocket clients send it to the hub to turn the IR LEDs on and off accordingly. In capture mode, the hub record the on and off durations (mark and space) of a IR remote signal and send them in a binary data frame to a client. 
+</p>
+<h2>Binary Data Frame: client to hub</h2>
+<ul>
+<li> byte#1 specifies carrier frequency = 3333/({byte#1} - 1) kHz: 36kHz(94) 38kHz(89) 40kHz(84) </li>
+<li> byte#2 specifies bit time = {byte#2}/{carrier freq}, that is the number of cycles in a bit </li>
+<li> bytes that follows describe the on/off sequence as either bit map or run length encoded </li>
+<li> bit map encoded bytes are binary numbers with one or more trailing &#48;&#65039;&#8419; </li>
+<li> bit map start at MSB and stop before last &#49;&#65039;&#8419;, the maximum bit map length is 6 (with ending &#49;&#65039;&#8419;&#48;&#65039;&#8419;) </li>
+<li> NEC bit ZERO = &#49;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;
+<li> NEC bit ONE = &#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;
+<li> run length encoded bytes are odd number (that is ended in &#49;&#65039;&#8419;) </li>
+<li> the length is in the middle 6 bits and MSB specifies signal level </li>
+<li> NEC header = &#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419; &#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419;&#48;&#65039;&#8419;&#48;&#65039;&#8419;&#49;&#65039;&#8419;
+<li> 0x00 and 0x80 are special bytes mean STOP and LOOP BACK respectively </li>
+<li> loop back size is stored in the byte following 0x80 </li>
+<li> break the loop by sending a ZERO length binary frame </li>
+</ul>
+<h2> Binary Data Frame: hub to client </h2>
+<ul>
+<li> IR signal is captured as a sequence of mark/space durations </li>
+<li> timing unit is 19.2us </li>
+<li> each duration takes either one byte or two bytes depending on MSB of first byte </li>
+<li> duration less than 128 units takes one byte (MSB == 0) </li>
+<li> duration more than 127 units takes two bytes and read as {byte#1} + ({byte#2} - 1) * 128 </li>
+<li> client should add 2.5 unit to Mark and subtract 2.5 unit from Space to compensate for RC filter delay </li>
+</ul>
+<h2> Text Data Frame </h2>
+<ul>
+<li> sending a zero length text data frame to hub initiate Capture Mode </li>
+<li> string begins with <b>AT+CWJAP</b> will be passed to ESP01 </li>
+<li> other strings will be echoed back to clients </li>
+</ul>
+<script type="text/javascript">
+let slideIndex = 1;
+showSlides(slideIndex);
+function plusSlides(n) { showSlides(slideIndex += n); }
+function currentSlide(n) { showSlides(slideIndex = n); }
+function showSlides(n) {
+  let i;
+  let slides = document.getElementsByClassName("mySlides");
+  let dots = document.getElementsByClassName("dot");
+  if (n > slides.length) slideIndex = 1;
+  if (n < 1) slideIndex = slides.length;
+  for (i = 0; i < slides.length; i++) slides[i].style.display = "none";
+  for (i = 0; i < dots.length; i++)
+    dots[i].className = dots[i].className.replace(" active", "");
+  slides[slideIndex-1].style.display = "block";
+  dots[slideIndex-1].className += " active";
+}
+</script>
+</body>
+</html>
